@@ -1134,7 +1134,7 @@ cmd_doctor() {
     __check_fisher
     
     # Check if dotfiles directory is in PATH
-    if echo "$PATH" | grep -q "$DOTFILES_DIR"; then
+    if grep -q "$DOTFILES_DIR" <<< "$PATH"; then
         __print_success "Dotfiles directory is in PATH"
     else
         __print_warning "Dotfiles directory not in PATH - 'dot' command may not work globally"
