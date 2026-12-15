@@ -215,6 +215,7 @@ TOOL_REGISTRY=(
     "Bun               ;; bun  ;; fn:__install_bun          ;; true  ;; -         ;; true"
     "Herdr plugins     ;; -    ;; fn:__sync_herdr_plugins   ;; true  ;; -         ;; false"
     "Herdr Claude integration ;; - ;; fn:__install_herdr_claude_integration ;; false ;; - ;; false"
+    "Claude auto compact ;; - ;; fn:__ensure_claude_auto_compact ;; false ;; - ;; false"
     "Vite+             ;; vp   ;; fn:__install_vite_plus    ;; true  ;; -         ;; true"
     "SSH key           ;; -    ;; fn:__generate_ssh_key     ;; false ;; SKIP_SSH  ;; false"
     "Fish shell        ;; -    ;; fn:__setup_fish_shell     ;; false ;; -         ;; false"
@@ -497,6 +498,63 @@ __install_herdr_claude_integration() {
         __print_error "Failed to install the Herdr Claude Code integration"
         return 1
     fi
+}
+
+# Claude Code's auto compact lives in ~/.claude/settings.json, which is not stowed
+# (Claude Code writes to it too), so merge the one key in place and keep the rest.
+__ensure_claude_auto_compact() {
+    local claude_dir="${CLAUDE_CONFIG_DIR:-${HOME}/.claude}"
+    local settings="${claude_dir}/settings.json"
+    local fish_dirs=("${HOME_DIR}/.config/fish" "${XDG_CONFIG_HOME:-${HOME}/.config}/fish")
+    local dir hits
+
+    for dir in "${fish_dirs[@]}"; do
+        [[ -d "$dir" ]] || continue
+        hits="$(grep -rlE '^[^#]*(^|[^A-Za-z0-9_])(DISABLE_AUTO_COMPACT|DISABLE_COMPACT)([^A-Za-z0-9_]|$)' "$dir" 2>/dev/null || true)"
+        [[ -z "$hits" ]] || __print_warning "Fish config turns compaction off (DISABLE_AUTO_COMPACT/DISABLE_COMPACT) in: ${hits//$'\n'/, }"
+    done
+    if [[ -n "${DISABLE_AUTO_COMPACT:-}" || -n "${DISABLE_COMPACT:-}" ]]; then
+        __print_warning "DISABLE_AUTO_COMPACT or DISABLE_COMPACT is set in this environment; it overrides autoCompactEnabled"
+    fi
+
+    if ! __command_exists jq; then
+        __print_error "jq is needed to update ${settings}"
+        return 1
+    fi
+
+    if [[ ! -e "$settings" ]]; then
+        mkdir -p "$claude_dir"
+        printf '{\n  "autoCompactEnabled": true\n}\n' >"$settings"
+        __print_success "Created ${settings} with auto compact on"
+        return 0
+    fi
+
+    if ! jq -e 'type == "object"' "$settings" >/dev/null 2>&1; then
+        __print_error "${settings} is not a JSON object; left it unchanged"
+        return 1
+    fi
+    if jq -e '.autoCompactEnabled == true' "$settings" >/dev/null; then
+        __print_success "Claude Code auto compact is on"
+        return 0
+    fi
+
+    # Build the new file beside the old one (cp -p keeps its mode), then swap it in.
+    # A symlinked settings file is written through, so the link stays a link.
+    local tmp ok=false
+    tmp="$(mktemp "${claude_dir}/.settings.json.XXXXXX")" || return 1
+    if cp -p "$settings" "$tmp" && jq '.autoCompactEnabled = true' "$settings" >"$tmp"; then
+        if [[ -L "$settings" ]]; then
+            cat "$tmp" >"$settings" && ok=true
+        else
+            mv "$tmp" "$settings" && ok=true
+        fi
+    fi
+    rm -f "$tmp"
+    if [[ "$ok" != true ]]; then
+        __print_error "Failed to update ${settings}"
+        return 1
+    fi
+    __print_success "Turned on Claude Code auto compact in ${settings}"
 }
 
 __install_packages() {
@@ -1009,6 +1067,9 @@ cmd_update() {
 
     # Keep Claude Code's herdr session-restore hook current with the herdr version.
     __install_herdr_claude_integration || __print_warning "Herdr Claude integration not updated"
+
+    # Keep auto compact on in Claude Code's own (unstowed) settings.
+    __ensure_claude_auto_compact || __print_warning "Claude auto compact not checked"
 
     # Fisher and the Fish plugins in fish_plugins.
     __sync_fisher || __print_warning "Fish plugins not updated"
