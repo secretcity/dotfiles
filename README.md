@@ -94,17 +94,17 @@ Cloudflare's skills aren't copied here because they change weekly. Install them 
 
 ## Claude Code agents and status line
 
-`home/.claude/agents/` has seven sub-agents, each pinned to a model for one kind of job:
+`home/.claude/agents/` has seven sub-agents, each pinned to a model for one kind of job. The tiers: Opus builds, a different model (Sonnet) reviews, Haiku sweeps. Agents review and merge their own pull requests; the owner sees only production releases and data migrations, never code.
 
 | Agent | Model | Job |
 |---|---|---|
 | `scout` | Haiku | One read-only question, answered in 15 lines |
 | `scribe` | Haiku | One mechanical write - docs, renames, formatting |
-| `implementer` | Sonnet | Builds a change to a done-check and opens the PR, never merges |
-| `reviewer` | Sonnet | Checks a PR it didn't write and posts a verification report |
+| `implementer` | Opus | Builds a change to a done-check and opens the PR; an agent merges it after a review by a different model |
+| `reviewer` | Sonnet | Checks a PR it didn't write and posts the verification report the merge depends on |
 | `ui-verifier` | Sonnet | Compares a preview with production, with screenshots |
 | `designer` | Opus | Writes the design note before a risky change is built |
-| `reviewer-adversarial` | Opus | Tries to break a risky PR first and commits its probes |
+| `reviewer-adversarial` | Sonnet | Tries to break a risky PR first and commits its probes |
 
 `claude-statusline` puts the model, context used, 5-hour rate limit, folder and branch under the prompt. It needs `jq` (in the Brewfile). Point Claude Code at it in `~/.claude/settings.json`;
 
