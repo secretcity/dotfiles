@@ -1,6 +1,6 @@
 ---
 name: owner-steps
-description: Use before giving the user any terminal command, install, config change or other setup step to run themselves, whether in chat, a doc, a pull request or a Linear issue. Checks their real setup in the dotfiles first, then writes complete copy-paste steps with every value inline, long-running commands kept alive, and secrets entered hidden.
+description: Use before giving the user any terminal command, install, token, secret, config change or other setup step to run themselves, whether in chat, a doc, a release card or an issue. Checks their real setup in the dotfiles first, then writes complete copy-paste steps with every value inline, long-running commands kept alive, and secrets entered hidden.
 ---
 
 # Owner steps
@@ -55,8 +55,7 @@ doppler secrets get NAME --project <project> --config <config> --plain | wc -c
 
 The last line prints the value's length, not the value, so the user can confirm it landed.
 
-## 5. Linear owner steps
+## 5. Hand them over in one message
 
-- Add the `Needs you` label to the issue without removing its other labels.
-- Write the steps in the issue by rules 1 to 4.
-- After any edit, open the `Needs you` view and check the issue shows there.
+- Bundle every step the owner has to take into one message, in the order to run them, never one at a time.
+- Where a repository still tracks owner steps in Linear, add the `Needs you` label without removing the issue's other labels, then open the `Needs you` view and check the issue shows there.
