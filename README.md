@@ -55,6 +55,7 @@ In order, and safe to re-run:
 3. Stows `home/` into `~`
 4. Installs Bun
 5. Installs the herdr plugins in `home/.config/herdr/plugins.txt` and herdr's Claude Code integration
+   - Turns on Claude Code auto compact by merging `"autoCompactEnabled": true` into `~/.claude/settings.json` (other keys kept; also on `dot update`), and warns if the fish config sets `DISABLE_AUTO_COMPACT` or `DISABLE_COMPACT`
 6. Installs Vite+ (skipped if the Brewfile already provided `vp`)
 7. Generates a GitHub SSH key (optional, `--skip-ssh`)
 8. Sets fish as your default shell and installs the Fisher plugins
